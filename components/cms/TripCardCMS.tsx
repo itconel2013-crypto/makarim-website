@@ -84,17 +84,20 @@ function Toggle({ checked, onChange, colorOn = '#3E6B52' }: { checked: boolean; 
   );
 }
 
+// Gleiche Töne wie auf der Website (components/website/TripCard.tsx), damit das
+// Büro im CMS sieht, was der Besucher sieht.
 const CMS_PILL_TONE = {
-  green: { bg: '#EAF0E8', color: '#3E6B52' },
-  amber: { bg: '#FEF3C7', color: '#92400E' },
-  red:   { bg: '#FEE2E2', color: '#991B1B' },
+  green: { bg: '#EAF0E8', color: '#3E6B52', border: '#EAF0E8' },
+  amber: { bg: '#FEF3C7', color: '#92400E', border: '#FEF3C7' },
+  red:   { bg: '#FEE2E2', color: '#991B1B', border: '#FEE2E2' },
+  wait:  { bg: '#FFFFFF', color: '#14617A', border: '#14617A' },
 } as const;
 
 function AvailBadge({ trip }: { trip: Trip }) {
   const a = getAvailability(trip);
   const c = CMS_PILL_TONE[a.tone];
   return (
-    <span className="px-2 py-0.5 rounded-full text-xs font-semibold" style={{ backgroundColor: c.bg, color: c.color }}>{a.label}</span>
+    <span className="px-2 py-0.5 rounded-full text-xs font-semibold" style={{ backgroundColor: c.bg, color: c.color, border: `1px solid ${c.border}` }}>{a.label}</span>
   );
 }
 

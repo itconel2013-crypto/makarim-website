@@ -528,9 +528,9 @@ export const DEFAULT_INCLUDED: string[] = [
 export const SEATS_SHOW_COUNT = 17;
 
 export interface Availability {
-  label: string;                        // text shown to the user
-  tone: 'green' | 'amber' | 'red';      // pill colour
-  bookable: boolean;                    // false only when sold out without waitlist
+  label: string;                                  // text shown to the user
+  tone: 'green' | 'amber' | 'red' | 'wait';       // pill colour
+  bookable: boolean;                              // false only when sold out without waitlist
 }
 
 /**
@@ -543,8 +543,10 @@ export interface Availability {
 export function getAvailability(trip: Trip): Availability {
   const seats = trip.seats ?? 0;
   if (seats <= 0) {
+    // Eigener Ton: „Warteliste" heißt ausgebucht, darf also nicht wie „Noch X
+    // Plätze frei" (amber) oder „Begrenzte Plätze" (grün) aussehen.
     return trip.waitlist
-      ? { label: 'Warteliste', tone: 'amber', bookable: true }
+      ? { label: 'Warteliste', tone: 'wait', bookable: true }
       : { label: 'Ausgebucht', tone: 'red', bookable: false };
   }
   if (seats <= SEATS_SHOW_COUNT) {

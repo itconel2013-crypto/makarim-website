@@ -4,20 +4,31 @@ import { Trip, getAvailability } from '@/lib/content-schema';
 import { hasPrice, tripPath } from '@/lib/utils';
 import { RichText } from './RichText';
 
+// Alle Hinweise auf der Kachel holen ihre Farben hier — ein Zustand, eine Zeile.
+// `border` ist überall gesetzt (bei den gefüllten gleich dem Hintergrund), damit
+// der Umriss von „Warteliste" die Pille nicht höher macht als die anderen.
 const PILL_TONE = {
-  green: { bg: '#EAF0E8', color: '#3E6B52' },
-  amber: { bg: '#FEF3C7', color: '#92400E' },
-  red:   { bg: '#FEE2E2', color: '#991B1B' },
+  green:      { bg: '#EAF0E8', color: '#3E6B52', border: '#EAF0E8' },
+  amber:      { bg: '#FEF3C7', color: '#92400E', border: '#FEF3C7' },
+  red:        { bg: '#FEE2E2', color: '#991B1B', border: '#FEE2E2' },
+  // Warteliste = ausgebucht, aber man kann sich anmelden. Umriss in Petrol:
+  // hebt sich durch die Form ab, ohne eine Ampelfarbe zu belegen.
+  wait:       { bg: '#FFFFFF', color: '#14617A', border: '#14617A' },
+  terracotta: { bg: '#F0E4DC', color: '#A8542F', border: '#F0E4DC' },
 } as const;
+
+function Pill({ label, tone }: { label: string; tone: keyof typeof PILL_TONE }) {
+  const c = PILL_TONE[tone];
+  return (
+    <span style={{ fontSize: '11px', fontWeight: 600, borderRadius: '6px', padding: '4px 10px', backgroundColor: c.bg, color: c.color, border: `1px solid ${c.border}` }}>
+      {label}
+    </span>
+  );
+}
 
 function StatusPill({ trip }: { trip: Trip }) {
   const a = getAvailability(trip);
-  const c = PILL_TONE[a.tone];
-  return (
-    <span style={{ fontSize: '11px', fontWeight: 600, borderRadius: '6px', padding: '4px 10px', backgroundColor: c.bg, color: c.color }}>
-      {a.label}
-    </span>
-  );
+  return <Pill label={a.label} tone={a.tone} />;
 }
 
 interface TripCardProps {
@@ -153,17 +164,11 @@ export function TripCard({ trip }: TripCardProps) {
         {/* Status pill + Hinweis auf Vorreservierung (Reise noch nicht bestätigt) */}
         <div style={{ marginBottom: '12px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
           {waitlistOpen ? (
-            <span style={{ fontSize: '11px', fontWeight: 600, borderRadius: '6px', padding: '4px 10px', backgroundColor: '#EAF0E8', color: '#3E6B52' }}>
-              Warteliste offen
-            </span>
+            <Pill label="Warteliste offen" tone="wait" />
           ) : (
             <StatusPill trip={trip} />
           )}
-          {trip.vorreservierung && (
-            <span style={{ fontSize: '11px', fontWeight: 600, borderRadius: '6px', padding: '4px 10px', backgroundColor: '#FEF3C7', color: '#92400E' }}>
-              Vorreservierung
-            </span>
-          )}
+          {trip.vorreservierung && <Pill label="Vorreservierung" tone="amber" />}
         </div>
 
         {/* Title */}

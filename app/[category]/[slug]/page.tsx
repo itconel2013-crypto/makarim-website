@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { loadContent } from '@/lib/db';
-import { getAvailability, Trip, DEFAULT_INCLUDED, orderedTripSections, TripSectionKey } from '@/lib/content-schema';
+import { getAvailability, Availability, Trip, DEFAULT_INCLUDED, orderedTripSections, TripSectionKey } from '@/lib/content-schema';
 import { availableRooms, effectiveRoomPrice } from '@/lib/pricing';
 import { truncateText, hasPrice, PRICE_ON_REQUEST, categoryFromSlug, stripInlineMarks } from '@/lib/utils';
 import { RichText } from '@/components/website/RichText';
@@ -11,10 +11,13 @@ import { pageMetadata, istBildpfad } from '@/lib/seo';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
-function statusPillStyle(tone: 'green' | 'amber' | 'red'): { bg: string; color: string; dot: string } {
-  if (tone === 'green') return { bg: '#EAF0E8', color: '#3E6B52', dot: '#3E6B52' };
-  if (tone === 'amber') return { bg: '#F6ECD9', color: '#956214', dot: '#E0A23C' };
-  return { bg: '#FEE2E2', color: '#991B1B', dot: '#DC2626' };
+function statusPillStyle(tone: Availability['tone']): { bg: string; color: string; dot: string; border: string } {
+  if (tone === 'green') return { bg: '#EAF0E8', color: '#3E6B52', dot: '#3E6B52', border: '#EAF0E8' };
+  if (tone === 'amber') return { bg: '#F6ECD9', color: '#956214', dot: '#E0A23C', border: '#F6ECD9' };
+  // Warteliste: Umriss in Petrol — wie auf der Kachel, damit derselbe Zustand
+  // überall gleich aussieht (siehe PILL_TONE in components/website/TripCard.tsx).
+  if (tone === 'wait')  return { bg: '#FFFFFF', color: '#14617A', dot: '#14617A', border: '#14617A' };
+  return { bg: '#FEE2E2', color: '#991B1B', dot: '#DC2626', border: '#FEE2E2' };
 }
 
 // Distance pill for hotel card
@@ -439,7 +442,7 @@ export default async function TripDetailPage({
               )}
 
               {/* Status badge */}
-              <div style={{ display: 'inline-flex', fontSize: '12.5px', fontWeight: 600, borderRadius: '20px', padding: '6px 14px', backgroundColor: pill.bg, color: pill.color, marginBottom: '20px' }}>
+              <div style={{ display: 'inline-flex', fontSize: '12.5px', fontWeight: 600, borderRadius: '20px', padding: '6px 14px', backgroundColor: pill.bg, color: pill.color, border: `1px solid ${pill.border}`, marginBottom: '20px' }}>
                 {avail.label}
               </div>
 
@@ -510,7 +513,7 @@ export default async function TripDetailPage({
           )}
 
           {/* Status badge */}
-          <div style={{ display: 'inline-flex', fontSize: '12.5px', fontWeight: 600, borderRadius: '20px', padding: '6px 14px', backgroundColor: pill.bg, color: pill.color, marginBottom: '18px' }}>
+          <div style={{ display: 'inline-flex', fontSize: '12.5px', fontWeight: 600, borderRadius: '20px', padding: '6px 14px', backgroundColor: pill.bg, color: pill.color, border: `1px solid ${pill.border}`, marginBottom: '18px' }}>
             {avail.label}
           </div>
 
