@@ -49,6 +49,88 @@ export function tripYear(trip: { dateStart?: string; date?: string }): number | 
   return fromText ? Number(fromText[1]) : null;
 }
 
+const MONATE = [
+  'januar', 'februar', 'märz', 'april', 'mai', 'juni',
+  'juli', 'august', 'september', 'oktober', 'november', 'dezember',
+];
+
+/**
+ * Rückreisetag einer Reise, aus dem Anzeigetext `date` abgeleitet.
+ *
+ * `Trip.date` ist reiner Anzeigetext — ein maschinenlesbares Datum liefert das CRM
+ * (noch) nicht. Gelesen werden die beiden Schreibweisen, die real vorkommen:
+ *
+ *   "07.10.2026 – 17.10.2026"  → letztes Tag.Monat + letzte Jahreszahl  → 17.10.2026
+ *   "23.12.2026 – 02.01.2027"  → dasselbe, auch über den Jahreswechsel  → 02.01.2027
+ *   "8.–22. Juli 2026"         → letzte Tageszahl vor dem Monatsnamen   → 22.07.2026
+ *   "Juli 2026"                → ohne Tag: LETZTER Tag des Monats       → 31.07.2026
+ *
+ * Im Zweifel wird spät datiert: lieber eine Reise einen Tag zu lang als „aktuell"
+ * führen als eine laufende Reise versehentlich wegräumen.
+ *
+ * Kein erkennbares Datum → null (die Reise gilt dann als aktuell, siehe tripPeriod).
+ */
+export function reiseEnde(trip: { dateEnd?: string; dateStart?: string; date?: string }): Date | null {
+  const isoDatum = (wert?: string) => {
+    const m = wert?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  };
+  // Ein echtes Enddatum vom CRM schlägt alles.
+  const ende = isoDatum(trip.dateEnd);
+  if (ende) return ende;
+
+  const ausText = endeAusText(trip.date ?? '');
+  // Nur wenn der Text nichts hergibt, das Abreisedatum — es datiert zu früh, ist
+  // aber besser als gar keine Angabe (gleiche Rangfolge wie im CRM).
+  return ausText ?? isoDatum(trip.dateStart);
+}
+
+function endeAusText(text: string): Date | null {
+  const jahre = Array.from(text.matchAll(/\b(20\d{2})\b/g));
+  if (!jahre.length) return null;
+  const jahr = Number(jahre[jahre.length - 1][1]);
+
+  // „17.10.2026" / „24.09." — Tag und Monat als Zahlen
+  const tagMonat = Array.from(text.matchAll(/(\d{1,2})\.(\d{1,2})\./g));
+  if (tagMonat.length) {
+    const letzter = tagMonat[tagMonat.length - 1];
+    return new Date(jahr, Number(letzter[2]) - 1, Number(letzter[1]));
+  }
+
+  // „8.–22. Juli 2026" — Monat als Name. Bei zwei Monaten („28. Juni – 5. Juli")
+  // zählt der SPÄTESTE im Text, nicht der erste: gesucht ist das Reiseende.
+  const klein = text.toLowerCase();
+  let monat = -1;
+  let stelle = -1;
+  MONATE.forEach((name, i) => {
+    const pos = klein.lastIndexOf(name);
+    if (pos > stelle) { stelle = pos; monat = i; }
+  });
+  if (monat < 0) return null;
+
+  const tage = Array.from(text.slice(0, stelle).matchAll(/(\d{1,2})\./g));
+  if (!tage.length) return new Date(jahr, monat + 1, 0); // ohne Tag: Monatsende
+  return new Date(jahr, monat, Number(tage[tage.length - 1][1]));
+}
+
+/**
+ * „aktuell" oder „abgelaufen" — maßgeblich ist der RÜCKREISETAG. Am Rückreisetag
+ * selbst noch aktuell, ab dem Tag danach abgelaufen.
+ *
+ * Dieselbe Regel wie im CRM (`tripPeriod` in lib/format.ts), damit beide Systeme
+ * dieselbe Reise gleich einordnen. Ohne erkennbares Datum bleibt eine Reise
+ * „aktuell": eine Reise unsichtbar zu parken wäre der schlimmere Fehler.
+ */
+export function tripPeriod(
+  trip: { dateEnd?: string; dateStart?: string; date?: string },
+  today: Date = new Date(),
+): 'aktuell' | 'abgelaufen' {
+  const ende = reiseEnde(trip);
+  if (!ende) return 'aktuell';
+  const heute = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return ende < heute ? 'abgelaufen' : 'aktuell';
+}
+
 export interface TripYearGroup<T> {
   year: number | null;   // null = Jahr nicht erkennbar → Auffanggruppe ohne Überschrift
   trips: T[];

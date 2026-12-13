@@ -7,29 +7,40 @@ import { TripCardCMS } from '@/components/cms/TripCardCMS';
 import { LivePreviewPane } from '@/components/cms/LivePreviewPane';
 import { ReisenPreview } from '@/components/cms/previews/ReisenPreview';
 import { Trip } from '@/lib/content-schema';
-import { moveTripInList } from '@/lib/utils';
+import { moveTripInList, reiseEnde, tripPeriod } from '@/lib/utils';
 import { useDeleteTrip } from '@/components/cms/useDeleteTrip';
 
 const FILTER_TABS = [
-  { key: 'all',   label: 'Alle' },
-  { key: 'draft', label: 'Entwürfe' },
+  { key: 'aktuell',    label: 'Aktuell' },
+  { key: 'draft',      label: 'Entwürfe' },
+  { key: 'abgelaufen', label: 'Abgelaufen' },
 ] as const;
 
 type Filter = typeof FILTER_TABS[number]['key'];
 
 export default function KulturreisенManager() {
   const { store, updateSection } = useCMS();
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<Filter>('aktuell');
   // Hook muss vor dem frühen Return stehen (Regeln der Hooks).
   const { requestDelete, dialog } = useDeleteTrip(store?.c.trips ?? [], updateSection);
   if (!store) return null;
 
   const kulturreisen = store.c.trips.filter((t: Trip) => t.category === 'kulturreisen');
-  const trips = filter === 'draft'
-    ? kulturreisen.filter((t: Trip) => t.published === false)
-    : kulturreisen;
 
-  const kulturDraftCount = kulturreisen.filter((t: Trip) => t.published === false).length;
+  // Gleiche Einteilung wie in /admin/reisen: Abgelaufene (Rückreisetag vorbei) stehen
+  // nur unter „Abgelaufen", zuletzt zurückgekehrte zuerst. Nichts wird gelöscht.
+  const auswahl = (f: Filter): Trip[] => {
+    if (f === 'abgelaufen') {
+      return kulturreisen
+        .filter((t) => tripPeriod(t) === 'abgelaufen')
+        .sort((a, b) => (reiseEnde(b)?.getTime() ?? 0) - (reiseEnde(a)?.getTime() ?? 0));
+    }
+    const laufend = kulturreisen.filter((t) => tripPeriod(t) !== 'abgelaufen');
+    return f === 'draft' ? laufend.filter((t) => t.published === false) : laufend;
+  };
+
+  const trips = auswahl(filter);
+  const parkplatz = filter === 'abgelaufen';
 
   const addKulturreise = () => {
     const id = `kr-${Date.now()}`;
@@ -54,7 +65,7 @@ export default function KulturreisенManager() {
       program: [],
     };
     updateSection('trips', [...store.c.trips, newTrip]);
-    setFilter('all');
+    setFilter('aktuell');
   };
 
   const moveTrip = (vg: string, dir: 'up' | 'down') => {
@@ -72,7 +83,7 @@ export default function KulturreisенManager() {
             <div className="flex items-center gap-1 flex-wrap">
               {FILTER_TABS.map(({ key, label }) => {
                 const active = filter === key;
-                const count = key === 'draft' ? kulturDraftCount : kulturreisen.length;
+                const count = auswahl(key).length;
                 return (
                   <button
                     key={key}
@@ -100,30 +111,39 @@ export default function KulturreisенManager() {
               })}
             </div>
 
-            <button
-              onClick={addKulturreise}
-              className="px-4 py-2 rounded-button text-sm font-medium transition-colors"
-              style={{ backgroundColor: '#C2724A', color: 'white', border: 'none', cursor: 'pointer' }}
-            >
-              + Neue Kulturreise
-            </button>
+            {!parkplatz && (
+              <button
+                onClick={addKulturreise}
+                className="px-4 py-2 rounded-button text-sm font-medium transition-colors"
+                style={{ backgroundColor: '#C2724A', color: 'white', border: 'none', cursor: 'pointer' }}
+              >
+                + Neue Kulturreise
+              </button>
+            )}
           </div>
 
           {/* Trip cards */}
           <main className="p-7 space-y-4">
+            {parkplatz && trips.length > 0 && (
+              <p className="text-body-light text-sm">
+                Kulturreisen, deren Rückreisetag vorbei ist — zuletzt zurück zuerst.
+              </p>
+            )}
             {trips.length === 0 ? (
               <div className="text-center py-16 rounded-card bg-white" style={{ border: '1px solid #EAE3D8' }}>
-                <p className="text-body-light text-sm">Keine Kulturreisen in dieser Ansicht.</p>
+                <p className="text-body-light text-sm">
+                  {parkplatz ? 'Noch keine abgelaufene Kulturreise.' : 'Keine Kulturreisen in dieser Ansicht.'}
+                </p>
               </div>
             ) : (
               trips.map((trip, idx) => (
                 <TripCardCMS
                   key={trip.vg}
                   trip={trip}
-                  onMoveUp={() => moveTrip(trip.vg, 'up')}
-                  onMoveDown={() => moveTrip(trip.vg, 'down')}
-                  canMoveUp={idx > 0}
-                  canMoveDown={idx < trips.length - 1}
+                  onMoveUp={parkplatz ? undefined : () => moveTrip(trip.vg, 'up')}
+                  onMoveDown={parkplatz ? undefined : () => moveTrip(trip.vg, 'down')}
+                  canMoveUp={!parkplatz && idx > 0}
+                  canMoveDown={!parkplatz && idx < trips.length - 1}
                   onDelete={() => requestDelete(trip)}
                 />
               ))
