@@ -84,6 +84,8 @@ export async function generateMetadata({
     // Bildes; dann lieber das Titelbild der Startseite als gar keine Vorschau.
     image: istBildpfad(trip.url) ? trip.url : content.c.home?.heroUrl,
     siteName,
+    // Reise für eine geschlossene Gruppe: erreichbar, aber nicht auffindbar.
+    noindex: trip.unlisted === true,
   });
 }
 

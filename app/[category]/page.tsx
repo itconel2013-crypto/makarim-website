@@ -56,8 +56,11 @@ export default async function CategoryPage({
   const categoryData = content.c.categories.find((c) => c.key === cat);
   if (!categoryData) notFound();
 
+  // „Nicht gelistet" fliegt hier raus — die Reise bleibt über ihre Adresse
+  // erreichbar, steht aber in keiner Liste (und damit auch nicht in den
+  // strukturierten Daten weiter unten, die genau diese Liste auszeichnen).
   const trips = content.c.trips.filter(
-    (t) => t.published !== false && t.typ === typ
+    (t) => t.published !== false && !t.unlisted && t.typ === typ
   );
 
   // Strukturierte Daten: Brotkrumenpfad, Liste der Reisen, Veranstalter.

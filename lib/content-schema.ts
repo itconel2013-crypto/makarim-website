@@ -36,6 +36,14 @@ export interface Trip {
   url?: string;               // Reisebild (Mediathek-URL) — NICHT der Slug!
   startseite: boolean;        // featured on home page
   published: boolean;         // draft/publish toggle (website shows only published !== false)
+  // „Nicht gelistet": die Reise ist online und über ihre Adresse erreichbar, taucht
+  // aber in KEINER Liste auf — weder Rubrikseite noch Startseite noch Sitemap — und
+  // die Detailseite bittet Suchmaschinen ausdrücklich, sie nicht aufzunehmen.
+  // Gedacht für Untergruppen, die den Link direkt von euch bekommen.
+  // ACHTUNG: unauffällig, nicht geschützt — wer den Link hat, kommt rein.
+  // CMS-eigen: muss in mergeTrip (app/api/content/route.ts) bewahrt werden, sonst
+  // setzt der nächste CRM-Push den Schalter zurück.
+  unlisted?: boolean;
   seats: number;              // available seats
   waitlist: boolean;          // waitlist enabled?
   vorreservierung?: boolean;  // CRM: Reise noch nicht bestätigt → nur unverbindlich vorreservieren (keine Zahlung)

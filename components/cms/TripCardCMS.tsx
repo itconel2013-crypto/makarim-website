@@ -7,6 +7,7 @@ import { Field, TextInput } from './FormEditor';
 import { BookingTermsEditor } from './BookingTermsEditor';
 import { MediaPickerModal } from './MediaPickerModal';
 import { tripPath } from '@/lib/utils';
+import { SITE_URL } from '@/lib/seo';
 
 interface Props {
   trip: Trip;
@@ -164,6 +165,15 @@ export function TripCardCMS({ trip, onMoveUp, onMoveDown, canMoveUp, canMoveDown
             <span className="font-mono text-xs px-2 py-0.5 rounded" style={{ backgroundColor: '#F4F1EA', color: '#9A9082' }}>{trip.vg}</span>
             {trip.published !== false && <span className="text-xs px-2 py-0.5 rounded-full" style={{ backgroundColor: '#EAF0E8', color: '#3E6B52' }}>● Veröffentlicht</span>}
             {trip.published === false && <span className="text-xs px-2 py-0.5 rounded-full" style={{ backgroundColor: '#F6ECD9', color: '#956214' }}>Entwurf</span>}
+            {trip.unlisted && trip.published !== false && (
+              <span
+                className="text-xs px-2 py-0.5 rounded-full"
+                style={{ backgroundColor: '#FFFFFF', color: '#14617A', border: '1px solid #14617A' }}
+                title="Online, aber in keiner Liste und nicht in der Sitemap — nur wer den Link hat, findet die Reise."
+              >
+                Nur über Link
+              </span>
+            )}
             <span className="font-serif text-ink" style={{ fontSize: '16px' }}>{trip.title}</span>
           </div>
           <div className="flex items-center gap-2 mt-0.5 flex-wrap">
@@ -174,10 +184,34 @@ export function TripCardCMS({ trip, onMoveUp, onMoveDown, canMoveUp, canMoveDown
             <span className="text-xs font-medium text-ink">ab {trip.price.toLocaleString('de-DE')} €</span>
             <AvailBadge trip={trip} />
           </div>
+          {/* Bei „Nur über Link" die vollständige Adresse zeigen: sie steht
+              nirgends auf der Website, muss also von hier aus verschickt werden. */}
+          {trip.unlisted && trip.published !== false && (
+            <div className="mt-1 flex items-center gap-2 flex-wrap" onClick={(e) => e.stopPropagation()}>
+              <span className="font-mono text-xs select-all" style={{ color: '#14617A' }}>
+                {SITE_URL + tripPath(trip)}
+              </span>
+              <button
+                type="button"
+                onClick={() => navigator.clipboard?.writeText(SITE_URL + tripPath(trip))}
+                className="text-xs px-2 py-0.5 rounded"
+                style={{ border: '1px solid #D8D1C4', background: 'white', color: '#5A5448', cursor: 'pointer' }}
+              >
+                Link kopieren
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Toggles */}
         <div className="flex items-center gap-4 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
+          <label
+            className="flex items-center gap-1.5 cursor-pointer text-xs text-body-light"
+            title="Die Reise ist online und über ihre Adresse erreichbar, steht aber in keiner Liste und in keiner Sitemap. Für Gruppen, die den Link direkt von euch bekommen. Achtung: unauffällig, nicht geschützt — wer den Link hat, kommt rein."
+          >
+            <span>Nur über Link</span>
+            <Toggle checked={!!trip.unlisted} onChange={() => upd({ unlisted: !trip.unlisted })} colorOn="#14617A" />
+          </label>
           <label className="flex items-center gap-1.5 cursor-pointer text-xs text-body-light">
             <span>Startseite</span>
             <Toggle checked={!!trip.startseite} onChange={() => upd({ startseite: !trip.startseite })} colorOn="#C2724A" />

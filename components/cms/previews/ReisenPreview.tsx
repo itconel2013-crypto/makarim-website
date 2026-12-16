@@ -6,7 +6,8 @@ export function ReisenPreview() {
   const { store } = useCMS();
   if (!store) return null;
 
-  const trips = store.c.trips.filter((t) => t.published !== false);
+  // Wie auf der echten Rubrikseite: „Nur über Link" taucht hier nicht auf.
+  const trips = store.c.trips.filter((t) => t.published !== false && !t.unlisted);
 
   return (
     <div style={{ padding: '22px 20px', backgroundColor: '#F4F1EA' }}>

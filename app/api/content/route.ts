@@ -184,7 +184,10 @@ export async function PATCH(request: NextRequest) {
         // ausschließlich im CMS gepflegt (das CRM hat dafür kein Feld). Ohne
         // Bewahrung würde jeder Sync sie löschen — und die Buchungsseite zeigte
         // wieder keine Bedingungen an.
-        for (const f of ['slug', 'leaderPhoto', 'leaderPhotos', 'services', 'program', 'text', 'badge', 'startseite', 'seoTitle', 'seoDesc', 'sectionOrder', 'bookingTerms'] as const) {
+        // unlisted („Nicht gelistet"): gehört dem CMS. Das CRM kennt den Schalter
+        // nicht — ohne Bewahrung würde der nächste Push die Reise wieder auf die
+        // Rubrikseite stellen, obwohl sie nur für eine geschlossene Gruppe ist.
+        for (const f of ['slug', 'leaderPhoto', 'leaderPhotos', 'services', 'program', 'text', 'badge', 'startseite', 'seoTitle', 'seoDesc', 'sectionOrder', 'bookingTerms', 'unlisted'] as const) {
           merged[f] = prev[f];
         }
         // terms (Zahlungs-/Stornobedingungen aus dem CRM): gehört dem CRM, nicht dem CMS.

@@ -17,7 +17,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let guides: Guide[] = [];
   try {
     const content = await loadContent();
-    trips = (content.c.trips ?? []).filter((t) => t.published !== false);
+    // Nicht gelistete Reisen gehören nicht in die Sitemap: die ist genau die
+    // Einladung an Suchmaschinen, die wir hier nicht aussprechen wollen.
+    trips = (content.c.trips ?? []).filter((t) => t.published !== false && !t.unlisted);
     guides = (content.c.guides ?? []).filter((g) => g.published !== false);
   } catch (e) {
     console.error('sitemap: loadContent fehlgeschlagen, nur statische Seiten:', e);

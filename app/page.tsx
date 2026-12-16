@@ -26,7 +26,10 @@ export default async function Home() {
   const content = await loadContent();
 
   const featuredTrips = content.c.trips.filter(
-    (trip) => trip.startseite === true && trip.published !== false
+    // „Nicht gelistet" schlägt den Startseiten-Schalter: eine Reise für eine
+    // geschlossene Gruppe gehört nicht auf die Startseite, auch wenn beide
+    // Schalter aus Versehen an sind.
+    (trip) => trip.startseite === true && trip.published !== false && !trip.unlisted
   );
 
   const jsonLd = {

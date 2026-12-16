@@ -40,6 +40,7 @@ export function pageMetadata({
   image,
   siteName,
   type = 'website',
+  noindex = false,
 }: {
   title: string;
   description?: string;
@@ -50,6 +51,12 @@ export function pageMetadata({
   siteName: string;
   /** "article" für Ratgeber-Beiträge, sonst "website". */
   type?: 'website' | 'article';
+  /**
+   * Nicht gelistete Seiten (Reisen für geschlossene Gruppen): bitte nicht in den
+   * Index aufnehmen und den Links nicht folgen. Die Vorschau fürs Teilen bleibt
+   * erhalten — der Link wird ja bewusst verschickt, nur eben nicht gefunden.
+   */
+  noindex?: boolean;
 }): Metadata {
   const bild = istBildpfad(image) ? image : undefined;
   const bilder = bild ? [{ url: bild, alt: title }] : undefined;
@@ -60,6 +67,7 @@ export function pageMetadata({
     // Kanonische Adresse: sagt Suchmaschinen, welche Fassung einer Seite zählt.
     // Bisher fehlte sie überall.
     alternates: { canonical: path },
+    ...(noindex ? { robots: { index: false, follow: false } } : {}),
     openGraph: {
       title,
       description,
